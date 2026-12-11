@@ -14,13 +14,9 @@ sealed class Screen(val route: String) {
         fun create(albumId: Long) = "album/$albumId"
     }
     data object ArtistDetail : Screen("artist/{artistName}") {
-        fun create(name: String) = "artist/${Uri.encode(name)}"
+        fun create(name: String) = "artist/${java.net.URLEncoder.encode(name, "UTF-8")}"
     }
     data object PlaylistDetail : Screen("playlist/{playlistId}") {
         fun create(id: Long) = "playlist/$id"
     }
-}
-
-private object Uri {
-    fun encode(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
 }

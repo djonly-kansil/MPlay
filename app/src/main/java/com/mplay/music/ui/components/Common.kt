@@ -1,6 +1,5 @@
 package com.mplay.music.ui.components
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +36,7 @@ fun AlbumArtPlaceholder(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Rounded.MusicNote,
+            imageVector = Icons.Filled.MusicNote,
             contentDescription = null,
             tint = Color.Gray,
             modifier = Modifier.size(size * 0.45f)
@@ -173,7 +172,7 @@ fun EmptyLibraryState(onRefresh: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            Icons.Rounded.LibraryMusic,
+            Icons.Filled.LibraryMusic,
             contentDescription = null,
             tint = Color.Gray,
             modifier = Modifier.size(72.dp)
@@ -206,7 +205,7 @@ fun EmptyLyricsState() {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            Icons.Rounded.Lyrics,
+            Icons.Filled.MusicNote,
             contentDescription = null,
             tint = Color.Gray,
             modifier = Modifier.size(64.dp)

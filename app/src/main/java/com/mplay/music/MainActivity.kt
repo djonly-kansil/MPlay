@@ -312,7 +312,7 @@ private data class BottomItem(val route: String, val label: String, val icon: Im
 
 private val bottomItems = listOf(
     BottomItem(Screen.Songs.route, "Songs", Icons.Filled.MusicNote),
-    BottomItem(Screen.Albums.route, "Albums", Icons.Filled.Album),
+    BottomItem(Screen.Albums.route, "Albums", Icons.Filled.LibraryMusic),
     BottomItem(Screen.Artists.route, "Artists", Icons.Filled.Person),
     BottomItem(Screen.Playlists.route, "Playlists", Icons.Filled.QueueMusic),
     BottomItem(Screen.Favorites.route, "Favorites", Icons.Filled.Favorite),

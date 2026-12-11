@@ -195,7 +195,7 @@ fun FullscreenLyricsScreen(
                                 contentColor = Accent
                             )
                         ) {
-                            Icon(Icons.Filled.VerticalAlignCenter, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Follow")
                         }

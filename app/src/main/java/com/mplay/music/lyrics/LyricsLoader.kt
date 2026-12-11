@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import com.mplay.music.domain.model.Lyrics
+import com.mplay.music.domain.model.LyricsLine
 import com.mplay.music.domain.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,9 +15,9 @@ class LyricsLoader(private val context: Context) {
 
     /**
      * Priority:
-     * 1. External LRC file (same folder / same name)
-     * 2. Manually selected LRC (passed as Uri)
-     * 3. Embedded lyrics (USLT / Vorbis)
+     * 1. Manual LRC (Storage Access Framework)
+     * 2. External LRC file (same folder / same name)
+     * 3. Embedded lyrics (ID3 USLT / Vorbis / etc.)
      */
     suspend fun loadLyrics(
         song: Song,
@@ -74,19 +75,21 @@ class LyricsLoader(private val context: Context) {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)
-            // METADATA_KEY_LYRICS works for many formats (ID3 USLT, Vorbis, etc.)
-            val lyrics = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LYRICS)
+            // String key "lyrics" (METADATA_KEY_LYRICS) — avoids unresolved constant on some SDKs
+            val lyrics = retriever.extractMetadata("lyrics")
+                ?: retriever.extractMetadata("LYRICS")
+
             if (!lyrics.isNullOrBlank()) {
                 // Some embedded lyrics already contain LRC-style timestamps
                 val parsed = LrcParser.parse(lyrics)
-                if (parsed.lines.isNotEmpty()) {
+                if (parsed.lines.isNotEmpty() && parsed.isSynchronized) {
                     parsed
                 } else {
                     // Treat as static text
                     val staticLines = lyrics.lines()
                         .map { it.trim() }
                         .filter { it.isNotEmpty() }
-                        .map { LyricsLine(0L, it) }
+                        .map { line -> LyricsLine(0L, line) }
                     Lyrics(staticLines, isSynchronized = false)
                 }
             } else {
