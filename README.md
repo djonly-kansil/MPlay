@@ -1,25 +1,37 @@
-# Mplay
+# MPLAY
 
-Mplay is an offline-first Android music player with local audio library browsing and imported lyrics.
+Pemutar musik lokal untuk Android. Sepenuhnya offline: koleksi dari MediaStore, pemutaran latar dengan Media3, lirik LRC atau TXT di layar penuh.
 
-## Requirements
-- Android 12 (API 31) or newer
-- JDK 17, Android SDK 36, Gradle 8.11.1 for CI build
+## Yang dibutuhkan
 
-## Build APK with GitHub Actions
-1. Upload this project to a GitHub repository.
-2. Push the files to the `main` branch.
-3. Open the repository's **Actions** tab.
-4. Open the latest **Build Mplay APK** workflow run.
-5. Download the `Mplay-debug-apk` artifact.
+- Android 12 atau lebih baru
+- Tidak perlu akun, internet, root, atau Android Studio
+- Build APK lewat GitHub Actions
 
-The workflow installs and invokes Gradle directly, so a local Gradle Wrapper JAR is not needed for the GitHub build.
+## Memasang dari GitHub
 
-## Permissions
-Mplay requests audio access to read music on the device. Android may request notification permission for notification controls.
+1. Jadikan isi folder ini sebagai root repositori (file `settings.gradle.kts` ada di root).
+2. Push ke branch `main`.
+3. Buka tab Actions. Workflow **Android Build** berjalan otomatis, atau jalankan manual lewat **Run workflow**.
+4. Jika berhasil, unduh artifact `mplay-debug` dan pasang APK-nya.
+5. Jika gagal, log lengkap ada di langkah **Build debug APK**.
 
-## Lyrics
-Open the Lyrics tab and import an external `.lrc` or text file. Timestamped LRC lines can be tapped to seek playback. Plain text is displayed as static lyrics.
+Gradle dipasang oleh Actions. Tidak perlu mengunggah `gradle-wrapper.jar`.
 
-## Current scope
-This initial source package includes local library browsing, playback service, player controls, imported lyrics, synced/static lyric display, favorites, and basic settings. It does not yet include automatic embedded-lyrics extraction, full playlist editing, or album-art decoding. Build and test on a real Android device before wider distribution.
+## Izin
+
+- Musik: membaca audio lewat MediaStore
+- Notifikasi: kontrol di notifikasi dan layar kunci
+- Folder lirik (opsional, sekali): Storage Access Framework. Izinnya disimpan.
+
+## Lirik
+
+Letakkan berkas di satu folder, lalu pilih folder itu di Pengaturan.
+
+- `Lagu A.mp3` memakai `Lagu A.lrc`, atau `Lagu A.txt` jika LRC tidak ada
+- LRC mendukung banyak timestamp dalam satu baris, `[offset:+/-ms]`, dan tetap mengikuti posisi saat seek atau ganti lagu
+- TXT mempertahankan baris kosong dan digulir manual
+
+## Pemutaran
+
+Daftar lagu, cari, playlist sederhana, mini player, now playing, serta sebelumnya / jeda / berikutnya. Musik tetap berjalan saat aplikasi diminimalkan atau layar mati.
