@@ -23,7 +23,7 @@ Native Android music player with **fullscreen synchronized lyrics** as the main 
 4. When finished, open the workflow run → **Artifacts** → download **Mplay-debug-apk**.
 5. Install the APK on your device (enable “Install from unknown sources” if needed).
 
-You can also trigger the build manually via **Actions → Build Mplay APK → Run workflow**.
+You can also trigger the build manually via **Actions → Build Mplay APK → Run workflow**.h
 
 ## Project structure (SPCK Editor)
 

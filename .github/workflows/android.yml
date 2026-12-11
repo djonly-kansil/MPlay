@@ -22,19 +22,13 @@ jobs:
 
       - name: Setup Android SDK (use preinstalled)
         run: |
-<<<<<<< HEAD
           # GitHub ubuntu-latest already has Android SDK
-=======
->>>>>>> ec5c23a9d48177aa5a02986b612bf9f9ca2e790a
           export ANDROID_HOME=/usr/local/lib/android/sdk
           export ANDROID_SDK_ROOT=$ANDROID_HOME
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
 
-<<<<<<< HEAD
           # Add cmdline-tools to PATH if available
-=======
->>>>>>> ec5c23a9d48177aa5a02986b612bf9f9ca2e790a
           if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then
             echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
           elif [ -d "$ANDROID_HOME/cmdline-tools" ]; then
@@ -45,7 +39,6 @@ jobs:
           fi
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
 
-<<<<<<< HEAD
           # Accept licenses non-interactively by writing license files
           mkdir -p "$ANDROID_HOME/licenses"
           echo -e "24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$ANDROID_HOME/licenses/android-sdk-license"
@@ -59,16 +52,6 @@ jobs:
 
           echo "=== SDK contents ==="
           ls -la "$ANDROID_HOME" || true
-=======
-          mkdir -p "$ANDROID_HOME/licenses"
-          echo -e "24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$ANDROID_HOME/licenses/android-sdk-license"
-          echo -e "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
-          yes 2>/dev/null | sdkmanager --licenses >/dev/null 2>&1 || true
-
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null 2>&1 || \
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" >/dev/null 2>&1 || true
-
->>>>>>> ec5c23a9d48177aa5a02986b612bf9f9ca2e790a
           echo "=== Platforms ==="
           ls "$ANDROID_HOME/platforms" 2>/dev/null || true
           echo "=== Build-tools ==="
@@ -92,7 +75,6 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-<<<<<<< HEAD
       - name: Upload build log on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -110,10 +92,3 @@ jobs:
           echo "=== Looking for APK ==="
           find . -name "*.apk" 2>/dev/null || echo "No APK found"
           ls -la app/build/outputs/apk/debug/ 2>/dev/null || true
-=======
-      - name: List outputs
-        if: always()
-        run: |
-          find . -name "*.apk" 2>/dev/null || echo "No APK found"
-          ls -la app/build/outputs/apk/debug/ 2>/dev/null || true
->>>>>>> ec5c23a9d48177aa5a02986b612bf9f9ca2e790a
