@@ -20,6 +20,7 @@ class PlaylistDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityPlaylistDetailBinding
     private lateinit var adapter: SongAdapter
     private var songs: List<Song> = emptyList()
+    private var missingKeys: Set<String> = emptySet()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,17 +66,34 @@ class PlaylistDetailActivity : AppCompatActivity() {
         binding.title.text = playlist.name
         Io.executor.execute {
             val library = try {
-                MusicRepository.load(this).associateBy { it.id }
+                MusicRepository.load(this)
             } catch (_: Exception) {
-                emptyMap()
+                emptyList()
             }
-            val ordered = playlist.songIds.mapNotNull { library[it] }
+            val byUri = library.associateBy { it.storageKey() }
+            val byLegacyId = library.filter { it.id > 0L }.associateBy { "id:${it.id}" }
+            val ordered = ArrayList<Song>(playlist.songKeys.size)
+            val missing = LinkedHashSet<String>()
+            for (key in playlist.songKeys) {
+                val found = byUri[key] ?: byLegacyId[key] ?: MusicRepository.resolveKey(this, key)
+                if (found != null) {
+                    ordered += found
+                } else {
+                    missing += key
+                }
+            }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 songs = ordered
+                missingKeys = missing
                 adapter.submit(ordered)
                 val empty = ordered.isEmpty()
                 binding.emptyText.visibility = if (empty) View.VISIBLE else View.GONE
+                if (empty) {
+                    binding.emptyText.setText(
+                        if (missing.isNotEmpty()) R.string.song_missing else R.string.empty_playlist,
+                    )
+                }
                 binding.list.visibility = if (empty) View.GONE else View.VISIBLE
                 binding.playAll.isEnabled = !empty
                 binding.playAll.alpha = if (empty) 0.4f else 1f
@@ -88,7 +106,7 @@ class PlaylistDetailActivity : AppCompatActivity() {
             .setTitle(R.string.remove_song)
             .setMessage(song.title)
             .setPositiveButton(R.string.delete) { _, _ ->
-                PlaylistStore.removeSong(this, playlistId, song.id)
+                PlaylistStore.removeSong(this, playlistId, song)
                 reload(playlistId)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -98,11 +116,19 @@ class PlaylistDetailActivity : AppCompatActivity() {
     private fun showMenu(id: String) {
         PopupMenu(this, binding.menuButton).apply {
             menu.add(0, 1, 0, getString(R.string.rename))
-            menu.add(0, 2, 1, getString(R.string.delete))
+            if (missingKeys.isNotEmpty()) {
+                menu.add(0, 3, 1, getString(R.string.remove_missing))
+            }
+            menu.add(0, 2, 2, getString(R.string.delete))
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> promptRename(id)
                     2 -> confirmDelete(id)
+                    3 -> {
+                        PlaylistStore.removeKeys(this@PlaylistDetailActivity, id, missingKeys)
+                        Toast.makeText(this@PlaylistDetailActivity, R.string.missing_removed, Toast.LENGTH_SHORT).show()
+                        reload(id)
+                    }
                 }
                 true
             }

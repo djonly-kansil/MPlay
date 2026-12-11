@@ -27,6 +27,8 @@ class LyricsActivity : AppCompatActivity() {
     private val adapter = LyricAdapter()
     private var lyrics: Lyrics = Lyrics.missing(Lyrics.Reason.NO_FOLDER)
     private var loadedFor: String? = null
+    private var loadedTreeKey: String? = null
+    private var loadedGen: Long = -1L
     private var tracking = false
     private var scrimVisible = false
     private var centerTries = 0
@@ -139,24 +141,42 @@ class LyricsActivity : AppCompatActivity() {
             ?.getString(Song.EXTRA_DISPLAY_NAME)
     }
 
+    private fun currentFolderKey(): String {
+        return Playback.controller()
+            ?.currentMediaItem
+            ?.mediaMetadata
+            ?.extras
+            ?.getString(Song.EXTRA_FOLDER_KEY)
+            .orEmpty()
+    }
+
     private fun ensureLyrics() {
         val name = currentDisplayName()
         if (name == null) {
             showMessage(getString(R.string.nothing_playing))
             loadedFor = null
+            loadedTreeKey = null
+            loadedGen = -1L
             return
         }
-        if (name == loadedFor) return
+        val treeKey = Prefs.folderTree(this)?.toString()
+        val gen = com.mplay.player.lyrics.LyricsRepository.currentGeneration()
+        if (name == loadedFor && treeKey == loadedTreeKey && gen == loadedGen) return
         loadedFor = name
+        loadedTreeKey = treeKey
+        loadedGen = gen
+        val folderKey = currentFolderKey()
         showMessage(getString(R.string.lyrics_loading))
         Io.executor.execute {
             val loaded = try {
-                com.mplay.player.lyrics.LyricsRepository.loadFor(this, name)
+                com.mplay.player.lyrics.LyricsRepository.loadFor(this, name, folderKey)
             } catch (_: Exception) {
                 Lyrics.missing(Lyrics.Reason.UNREADABLE)
             }
             runOnUiThread {
-                if (isDestroyed || loadedFor != name) return@runOnUiThread
+                if (isDestroyed || loadedFor != name || loadedTreeKey != treeKey || loadedGen != gen) {
+                    return@runOnUiThread
+                }
                 lyrics = loaded
                 if (loaded.kind == Lyrics.Kind.NONE) {
                     adapter.submit(emptyList(), false, Prefs.fontSp(this))

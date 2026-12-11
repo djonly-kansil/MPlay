@@ -35,7 +35,7 @@ class SongAdapter(
         holder.binding.subtitle.text = "$artist · $album"
         holder.binding.duration.text = formatTime(song.durationMs)
         val size = (48f * context.resources.displayMetrics.density).toInt()
-        ArtLoader.load(context, song.albumId, holder.binding.art, size)
+        ArtLoader.load(context, song.contentUri, song.albumId, holder.binding.art, size)
         holder.binding.root.setOnClickListener {
             val index = holder.bindingAdapterPosition
             if (index != RecyclerView.NO_POSITION) onClick(items[index], index)

@@ -18,6 +18,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.mplay.player.Io
+import com.mplay.player.Prefs
 import com.mplay.player.R
 import com.mplay.player.databinding.ActivityMainBinding
 import com.mplay.player.library.ArtLoader
@@ -31,12 +32,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: SongAdapter
     private var allSongs: List<Song> = emptyList()
     private var shown: List<Song> = emptyList()
+    private var loadMode = MusicRepository.SourceMode.DEVICE_MEDIASTORE
     private var askedPermission = false
 
     private val onPlayback: (androidx.media3.session.MediaController) -> Unit = { renderMini() }
 
     private val askPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (hasAudioPermission()) {
+        if (hasFolderSelected() || hasAudioPermission()) {
             loadSongs()
         } else {
             showEmpty(permission = true, permanent = askedPermission && !shouldShowAudioRationale())
@@ -81,13 +83,17 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = applyFilter()
         })
         Playback.ensure(this)
-        if (hasAudioPermission()) loadSongs() else askPerms.launch(requiredPermissions())
+        if (hasFolderSelected() || hasAudioPermission()) loadSongs() else askPerms.launch(requiredPermissions())
     }
 
     override fun onStart() {
         super.onStart()
         Playback.addOnUpdate(onPlayback)
-        if (hasAudioPermission()) loadSongs()
+        if (hasFolderSelected() || hasAudioPermission()) {
+            loadSongs()
+        } else {
+            showEmpty(permission = true, permanent = askedPermission && !shouldShowAudioRationale())
+        }
     }
 
     override fun onStop() {
@@ -111,6 +117,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun hasFolderSelected(): Boolean = Prefs.folderTree(this) != null
+
     private fun hasAudioPermission(): Boolean {
         return checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
     }
@@ -118,6 +126,10 @@ class MainActivity : AppCompatActivity() {
     private fun shouldShowAudioRationale(): Boolean = shouldShowRequestPermissionRationale(audioPermission())
 
     private fun onGrantClick() {
+        if (loadMode == MusicRepository.SourceMode.FOLDER_NO_ACCESS) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            return
+        }
         if (askedPermission && !shouldShowAudioRationale()) {
             startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
@@ -130,22 +142,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadSongs() {
         Io.executor.execute {
-            val list = try {
-                MusicRepository.load(this)
+            val result = try {
+                MusicRepository.loadResult(this)
             } catch (_: Exception) {
-                emptyList()
+                MusicRepository.LoadResult(emptyList(), MusicRepository.SourceMode.DEVICE_MEDIASTORE)
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                allSongs = list
+                loadMode = result.mode
+                allSongs = result.songs
                 applyFilter()
             }
         }
     }
 
     private fun applyFilter() {
-        if (!hasAudioPermission()) {
-            showEmpty(permission = true, permanent = false)
+        if (loadMode == MusicRepository.SourceMode.FOLDER_NO_ACCESS) {
+            shown = emptyList()
+            adapter.submit(emptyList())
+            binding.songList.visibility = View.GONE
+            binding.emptyBox.visibility = View.VISIBLE
+            binding.emptyText.setText(R.string.folder_lost)
+            binding.grantButton.visibility = View.VISIBLE
+            binding.grantButton.setText(R.string.open_settings)
+            return
+        }
+        if (loadMode == MusicRepository.SourceMode.DEVICE_MEDIASTORE && !hasAudioPermission()) {
+            showEmpty(permission = true, permanent = askedPermission && !shouldShowAudioRationale())
             return
         }
         val query = binding.searchInput.text?.toString()?.trim().orEmpty()
@@ -163,10 +186,10 @@ class MainActivity : AppCompatActivity() {
             binding.songList.visibility = View.GONE
             binding.emptyBox.visibility = View.VISIBLE
             binding.grantButton.visibility = View.GONE
-            binding.emptyText.text = if (allSongs.isEmpty()) {
-                getString(R.string.no_songs)
-            } else {
-                getString(R.string.no_results)
+            binding.emptyText.text = when {
+                allSongs.isNotEmpty() -> getString(R.string.no_results)
+                loadMode == MusicRepository.SourceMode.FOLDER_SAF -> getString(R.string.no_songs_in_folder)
+                else -> getString(R.string.no_songs)
             }
         } else {
             binding.songList.visibility = View.VISIBLE
@@ -230,8 +253,10 @@ class MainActivity : AppCompatActivity() {
         binding.miniTitle.text = meta.title ?: getString(R.string.nothing_playing)
         binding.miniArtist.text = artistOrUnknown(this, meta.artist?.toString())
         val albumId = meta.extras?.getLong(Song.EXTRA_ALBUM_ID, 0L) ?: 0L
+        val contentUri = item.localConfiguration?.uri
+            ?: meta.extras?.getString(Song.EXTRA_CONTENT_URI)?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val size = (48f * resources.displayMetrics.density).toInt()
-        ArtLoader.load(this, albumId, binding.miniArt, size)
+        ArtLoader.load(this, contentUri, albumId, binding.miniArt, size)
         val playing = player.isPlaying
         binding.miniPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         binding.miniPlay.contentDescription = getString(if (playing) R.string.pause else R.string.play)
@@ -246,7 +271,7 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.create_playlist) { _, _ ->
                     promptName(getString(R.string.create_playlist)) { name ->
                         val created = PlaylistStore.create(this, name)
-                        val added = PlaylistStore.addSong(this, created.id, song.id)
+                        val added = PlaylistStore.addSong(this, created.id, song)
                         toast(if (added) R.string.added_to_playlist else R.string.already_in_playlist)
                     }
                 }
@@ -258,7 +283,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.Theme_Mplay_Dialog)
             .setTitle(R.string.add_to_playlist)
             .setItems(names) { _, which ->
-                val added = PlaylistStore.addSong(this, lists[which].id, song.id)
+                val added = PlaylistStore.addSong(this, lists[which].id, song)
                 toast(if (added) R.string.added_to_playlist else R.string.already_in_playlist)
             }
             .show()

@@ -12,6 +12,8 @@ import androidx.documentfile.provider.DocumentFile
 import com.mplay.player.Prefs
 import com.mplay.player.R
 import com.mplay.player.databinding.ActivitySettingsBinding
+import com.mplay.player.library.ArtLoader
+import com.mplay.player.library.MusicRepository
 import com.mplay.player.lyrics.LyricsRepository
 
 class SettingsActivity : AppCompatActivity() {
@@ -26,8 +28,10 @@ class SettingsActivity : AppCompatActivity() {
         }
         try {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            Prefs.setLyricsTree(this, uri)
+            Prefs.setFolderTree(this, uri)
+            MusicRepository.invalidate()
             LyricsRepository.invalidate()
+            ArtLoader.clearCache()
             toast(R.string.folder_saved)
             renderFolder()
         } catch (_: SecurityException) {
@@ -73,7 +77,7 @@ class SettingsActivity : AppCompatActivity() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
-            Prefs.lyricsTree(this@SettingsActivity)?.let { current ->
+            Prefs.folderTree(this@SettingsActivity)?.let { current ->
                 putExtra(DocumentsContract.EXTRA_INITIAL_URI, current)
             }
         }
@@ -85,7 +89,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun clearFolder() {
-        val uri = Prefs.lyricsTree(this)
+        val uri = Prefs.folderTree(this)
         if (uri != null) {
             try {
                 contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -93,19 +97,21 @@ class SettingsActivity : AppCompatActivity() {
                 // Permission was already gone.
             }
         }
-        Prefs.clearLyricsTree(this)
+        Prefs.clearFolderTree(this)
+        MusicRepository.invalidate()
         LyricsRepository.invalidate()
+        ArtLoader.clearCache()
         toast(R.string.folder_cleared)
         renderFolder()
     }
 
     private fun renderFolder() {
-        val uri = Prefs.lyricsTree(this)
+        val uri = Prefs.folderTree(this)
         if (uri == null) {
             binding.folderStatus.setText(R.string.folder_none)
             return
         }
-        if (!LyricsRepository.hasAccess(this, uri)) {
+        if (!Prefs.hasFolderAccess(this, uri)) {
             binding.folderStatus.setText(R.string.folder_lost)
             return
         }

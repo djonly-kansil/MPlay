@@ -12,18 +12,30 @@ object Prefs {
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun lyricsTree(context: Context): Uri? {
+    fun folderTree(context: Context): Uri? {
         val raw = sp(context).getString(TREE, null) ?: return null
         return runCatching { Uri.parse(raw) }.getOrNull()
     }
 
-    fun setLyricsTree(context: Context, uri: Uri) {
+    fun setFolderTree(context: Context, uri: Uri) {
         sp(context).edit().putString(TREE, uri.toString()).apply()
     }
 
-    fun clearLyricsTree(context: Context) {
+    fun clearFolderTree(context: Context) {
         sp(context).edit().remove(TREE).apply()
     }
+
+    fun hasFolderAccess(context: Context, uri: Uri): Boolean {
+        return context.contentResolver.persistedUriPermissions.any { perm ->
+            perm.isReadPermission && perm.uri == uri
+        }
+    }
+
+    fun lyricsTree(context: Context): Uri? = folderTree(context)
+
+    fun setLyricsTree(context: Context, uri: Uri) = setFolderTree(context, uri)
+
+    fun clearLyricsTree(context: Context) = clearFolderTree(context)
 
     fun fontSp(context: Context): Float = sp(context).getFloat(FONT, 18f)
 

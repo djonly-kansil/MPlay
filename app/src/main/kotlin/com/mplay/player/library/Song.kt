@@ -14,33 +14,39 @@ data class Song(
     val contentUri: Uri,
     val albumId: Long,
     val displayName: String,
+    val folderKey: String = "",
 ) {
-    val artworkUri: Uri
-        get() = Uri.parse("content://media/external/audio/albumart/$albumId")
+    val artworkUri: Uri?
+        get() = if (albumId > 0L) Uri.parse("content://media/external/audio/albumart/$albumId") else null
 
     fun baseName(): String = displayName.substringBeforeLast('.').trim()
+
+    fun storageKey(): String = contentUri.toString()
 
     fun toMediaItem(): MediaItem {
         val extras = Bundle().apply {
             putString(EXTRA_DISPLAY_NAME, displayName)
             putLong(EXTRA_ALBUM_ID, albumId)
+            putString(EXTRA_CONTENT_URI, contentUri.toString())
+            putString(EXTRA_FOLDER_KEY, folderKey)
         }
-        val meta = MediaMetadata.Builder()
+        val metaBuilder = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
-            .setArtworkUri(artworkUri)
             .setExtras(extras)
-            .build()
+        artworkUri?.let { metaBuilder.setArtworkUri(it) }
         return MediaItem.Builder()
-            .setMediaId(id.toString())
+            .setMediaId(storageKey())
             .setUri(contentUri)
-            .setMediaMetadata(meta)
+            .setMediaMetadata(metaBuilder.build())
             .build()
     }
 
     companion object {
         const val EXTRA_DISPLAY_NAME = "display_name"
         const val EXTRA_ALBUM_ID = "album_id"
+        const val EXTRA_CONTENT_URI = "content_uri"
+        const val EXTRA_FOLDER_KEY = "folder_key"
     }
 }

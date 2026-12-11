@@ -87,7 +87,7 @@ class PlaylistsActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val item = items[position]
             holder.binding.name.text = item.name
-            holder.binding.count.text = holder.binding.root.context.getString(R.string.playlist_count, item.songIds.size)
+            holder.binding.count.text = holder.binding.root.context.getString(R.string.playlist_count, item.songKeys.size)
             holder.binding.root.setOnClickListener { onClick(item) }
         }
 

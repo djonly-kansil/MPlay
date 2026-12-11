@@ -2,6 +2,7 @@ package com.mplay.player.ui
 
 import android.content.Intent
 import android.graphics.Outline
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -108,8 +109,10 @@ class NowPlayingActivity : AppCompatActivity() {
         binding.artist.text = artistOrUnknown(this, meta.artist?.toString())
         binding.album.text = albumOrUnknown(this, meta.albumTitle?.toString())
         val albumId = meta.extras?.getLong(Song.EXTRA_ALBUM_ID, 0L) ?: 0L
+        val contentUri = item.localConfiguration?.uri
+            ?: meta.extras?.getString(Song.EXTRA_CONTENT_URI)?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val size = resources.displayMetrics.widthPixels
-        ArtLoader.load(this, albumId, binding.art, size)
+        ArtLoader.load(this, contentUri, albumId, binding.art, size)
         val playing = player.isPlaying
         binding.play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         binding.play.contentDescription = getString(if (playing) R.string.pause else R.string.play)
