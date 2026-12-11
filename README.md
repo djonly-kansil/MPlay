@@ -1,86 +1,25 @@
-# Mplay — Offline Android Music Player
+# Mplay
 
-Native Android music player with **fullscreen synchronized lyrics** as the main feature.
-
-- **Fully offline** (no INTERNET permission)
-- Jetpack Compose + Material 3 (dark)
-- Media3 ExoPlayer + MediaSessionService (background, notification, lock screen)
-- Local music via MediaStore
-- LRC + embedded lyrics
-- Playlists & Favorites (Room)
-- Portrait only
+Mplay is an offline-first Android music player with local audio library browsing and imported lyrics.
 
 ## Requirements
+- Android 12 (API 31) or newer
+- JDK 17, Android SDK 36, Gradle 8.11.1 for CI build
 
-- Android 12+ (API 31)
-- No PC / Android Studio needed for building
+## Build APK with GitHub Actions
+1. Upload this project to a GitHub repository.
+2. Push the files to the `main` branch.
+3. Open the repository's **Actions** tab.
+4. Open the latest **Build Mplay APK** workflow run.
+5. Download the `Mplay-debug-apk` artifact.
 
-## How to build APK (GitHub Actions)
-
-1. Create a new GitHub repository.
-2. Push all files from this project to the `main` branch.
-3. Go to **Actions** tab → workflow **Build Mplay APK** will run automatically.
-4. When finished, open the workflow run → **Artifacts** → download **Mplay-debug-apk**.
-5. Install the APK on your device (enable “Install from unknown sources” if needed).
-
-You can also trigger the build manually via **Actions → Build Mplay APK → Run workflow**.h
-
-## Project structure (SPCK Editor)
-
-```
-Mplay/
-├── .github/workflows/android.yml
-├── app/
-│   ├── build.gradle.kts
-│   ├── proguard-rules.pro
-│   └── src/main/
-│       ├── AndroidManifest.xml
-│       ├── java/com/mplay/music/   ← all Kotlin sources
-│       └── res/
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-└── README.md
-```
-
-Copy every file with the exact path shown. Do not omit any file.
-
-## Features
-
-| Feature | Status |
-|---------|--------|
-| Scan local music (MediaStore) | ✅ |
-| Songs / Albums / Artists | ✅ |
-| Search | ✅ |
-| Play / Pause / Next / Previous / Seek | ✅ |
-| Shuffle / Repeat (off / one / all) | ✅ |
-| Background playback + notification | ✅ |
-| Lock screen controls | ✅ |
-| LRC parser (multi-timestamp, offset, Unicode) | ✅ |
-| Embedded lyrics | ✅ |
-| Synchronized + Static lyrics | ✅ |
-| Fullscreen lyrics (immersive, keep screen on) | ✅ |
-| Manual LRC picker | ✅ |
-| Playlists | ✅ |
-| Favorites | ✅ |
-| Settings (font size, spacing, sort, etc.) | ✅ |
-| Dark minimal UI | ✅ |
-| Portrait only | ✅ |
-| No internet | ✅ |
+The workflow installs and invokes Gradle directly, so a local Gradle Wrapper JAR is not needed for the GitHub build.
 
 ## Permissions
+Mplay requests audio access to read music on the device. Android may request notification permission for notification controls.
 
-- `READ_MEDIA_AUDIO` (Android 13+) / `READ_EXTERNAL_STORAGE` (Android 12)
-- `POST_NOTIFICATIONS` (Android 13+)
-- `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK`
-- `WAKE_LOCK` (optional keep-screen-on)
+## Lyrics
+Open the Lyrics tab and import an external `.lrc` or text file. Timestamped LRC lines can be tapped to seek playback. Plain text is displayed as static lyrics.
 
-## Notes
-
-- Album art is currently a placeholder (to keep dependencies minimal). Real album art can be added later with a local image loader.
-- Debug APK is unsigned and ready for sideloading.
-- For release signing, add a second job in the workflow using GitHub Secrets (not required for testing).
-
-## License
-
-Use freely for personal / educational purposes.
+## Current scope
+This initial source package includes local library browsing, playback service, player controls, imported lyrics, synced/static lyric display, favorites, and basic settings. It does not yet include automatic embedded-lyrics extraction, full playlist editing, or album-art decoding. Build and test on a real Android device before wider distribution.

@@ -1,90 +1,46 @@
 package com.mplay.music.lyrics
 
-import com.mplay.music.domain.model.Lyrics
-import com.mplay.music.domain.model.LyricsLine
-import java.util.regex.Pattern
+data class LyricLine(val timeMs: Long?, val text: String)
 
 object LrcParser {
+    private val timestamp = Regex("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]")
 
-    private val TIME_TAG = Pattern.compile("\\[(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?]")
-    private val META_TAG = Pattern.compile("\\[(ti|ar|al|offset|by):([^]]*)]", Pattern.CASE_INSENSITIVE)
-
-    fun parse(content: String): Lyrics {
-        if (content.isBlank()) return Lyrics.EMPTY
-
-        val lines = mutableListOf<LyricsLine>()
-        var title: String? = null
-        var artist: String? = null
-        var offsetMs = 0L
-
-        content.lineSequence().forEach { raw ->
-            val line = raw.trim()
-            if (line.isEmpty()) return@forEach
-
-            // Metadata
-            val metaMatcher = META_TAG.matcher(line)
-            if (metaMatcher.find()) {
-                when (metaMatcher.group(1)?.lowercase()) {
-                    "ti" -> title = metaMatcher.group(2)?.trim()
-                    "ar" -> artist = metaMatcher.group(2)?.trim()
-                    "offset" -> {
-                        offsetMs = metaMatcher.group(2)?.trim()?.toLongOrNull() ?: 0L
+    fun parse(input: String, offsetMs: Long = 0L): List<LyricLine> {
+        val output = mutableListOf<LyricLine>()
+        input.lineSequence().forEach { raw ->
+            val line = raw.trimEnd()
+            val matches = timestamp.findAll(line).toList()
+            if (matches.isEmpty()) {
+                val cleaned = line.replace(Regex("\\[[a-zA-Z]+:.*?]"), "").trim()
+                if (cleaned.isNotEmpty() && !cleaned.startsWith("[offset:", true) &&
+                    !cleaned.startsWith("[ar:", true) && !cleaned.startsWith("[ti:", true)) {
+                    output += LyricLine(null, cleaned)
+                }
+            } else {
+                val text = line.substring(matches.last().range.last + 1).trim()
+                matches.forEach { match ->
+                    val minutes = match.groupValues[1].toLongOrNull() ?: 0L
+                    val seconds = match.groupValues[2].toLongOrNull() ?: 0L
+                    val rawFraction = match.groupValues[3]
+                    val fraction = when (rawFraction.length) {
+                        1 -> (rawFraction.toLongOrNull() ?: 0L) * 100L
+                        2 -> (rawFraction.toLongOrNull() ?: 0L) * 10L
+                        3 -> rawFraction.toLongOrNull() ?: 0L
+                        else -> 0L
                     }
-                }
-                return@forEach
-            }
-
-            // Time tags + text
-            val times = mutableListOf<Long>()
-            val timeMatcher = TIME_TAG.matcher(line)
-            var lastEnd = 0
-            while (timeMatcher.find()) {
-                val min = timeMatcher.group(1)?.toLongOrNull() ?: 0L
-                val sec = timeMatcher.group(2)?.toLongOrNull() ?: 0L
-                val msPart = timeMatcher.group(3)
-                val ms = when {
-                    msPart == null -> 0L
-                    msPart.length == 1 -> msPart.toLong() * 100
-                    msPart.length == 2 -> msPart.toLong() * 10
-                    else -> msPart.take(3).toLong()
-                }
-                times.add(min * 60_000 + sec * 1_000 + ms)
-                lastEnd = timeMatcher.end()
-            }
-
-            if (times.isEmpty()) {
-                // Static line without timestamp
-                lines.add(LyricsLine(0L, line))
-                return@forEach
-            }
-
-            val text = line.substring(lastEnd).trim()
-            if (text.isNotEmpty() || times.isNotEmpty()) {
-                times.forEach { t ->
-                    lines.add(LyricsLine(t, text))
+                    val time = (minutes * 60_000L + seconds * 1_000L + fraction + offsetMs).coerceAtLeast(0L)
+                    output += LyricLine(time, text)
                 }
             }
         }
-
-        lines.sortBy { it.timeMs }
-        val isSync = lines.any { it.timeMs > 0 }
-
-        return Lyrics(
-            lines = lines,
-            isSynchronized = isSync,
-            title = title,
-            artist = artist,
-            offsetMs = offsetMs
-        )
+        return output.sortedWith(compareBy<LyricLine> { it.timeMs == null }.thenBy { it.timeMs ?: Long.MAX_VALUE })
     }
 
-    fun parseFromBytes(bytes: ByteArray): Lyrics {
-        // Try UTF-8 first, fallback to system default
-        val content = try {
-            String(bytes, Charsets.UTF_8)
-        } catch (e: Exception) {
-            String(bytes)
+    fun activeIndex(lines: List<LyricLine>, positionMs: Long): Int {
+        var active = -1
+        lines.forEachIndexed { index, line ->
+            if (line.timeMs != null && line.timeMs <= positionMs) active = index
         }
-        return parse(content)
+        return active
     }
 }
